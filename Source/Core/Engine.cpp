@@ -43,6 +43,8 @@ void Engine::reset() noexcept
     voices.reset();
     effects.reset();
     effectOffsets = {};
+    arpeggiator = {};
+    playing = false;
     songBeats = 0.0;
     untilControl = 0;
     modWheel = 0.0f;
@@ -54,6 +56,14 @@ void Engine::reset() noexcept
 void Engine::setPatch(const Patch& newPatch) noexcept
 {
     patch = newPatch;
+    const bool arpWasOn = arpeggiator.isOn();
+    ArpNotes notes;
+    arpeggiator.set(readArp(patch), notes);
+    playArp(notes);
+
+    if (!arpWasOn && arpeggiator.isOn())
+        voices.releaseAll();
+
     const int mode = patch.integer(Index::master + Field::masterMode);
 
     if (mode != voiceMode)
@@ -86,12 +96,29 @@ void Engine::handle(const Event& event) noexcept
     switch (event.type)
     {
         case EventType::noteOn:
-            voices.noteOn(event.data, event.value, context());
+            if (arpeggiator.isOn())
+                arpeggiator.keyDown(event.data, songBeats, !playing);
+            else
+                voices.noteOn(event.data, event.value, context());
+
             break;
 
         case EventType::noteOff:
-            voices.noteOff(event.data, context());
+        {
+            ArpNotes notes;
+
+            if (arpeggiator.isOn())
+            {
+                arpeggiator.keyUp(event.data, notes);
+                playArp(notes);
+            }
+            else
+            {
+                voices.noteOff(event.data, context());
+            }
+
             break;
+        }
 
         case EventType::controller:
             if (event.data == modWheelController)
@@ -110,12 +137,54 @@ void Engine::handle(const Event& event) noexcept
             break;
 
         case EventType::allNotesOff:
-            voices.releaseAll();
+            panic();
             break;
 
         case EventType::allSoundOff:
+            panic();
             voices.reset();
+            effects.reset();
             break;
+    }
+}
+
+void Engine::playArp(const ArpNotes& notes) noexcept
+{
+    for (int index = 0; index < notes.count; ++index)
+    {
+        const auto& note = notes.notes[static_cast<std::size_t>(index)];
+
+        if (note.on)
+            voices.noteOn(note.note, note.velocity, context());
+        else
+            voices.noteOff(note.note, context());
+    }
+}
+
+void Engine::panic() noexcept
+{
+    ArpNotes notes;
+    arpeggiator.clear(notes);
+    playArp(notes);
+    voices.releaseAll();
+}
+
+void Engine::follow(const Transport& transport) noexcept
+{
+    constexpr double jumpBeats = 0.01;
+    const bool jumped = transport.playing && playing && std::abs(transport.beats - songBeats) > jumpBeats;
+    const bool changed = transport.playing != playing;
+
+    playing = transport.playing;
+
+    if (playing)
+        songBeats = transport.beats;
+
+    if (jumped || changed)
+    {
+        ArpNotes notes;
+        arpeggiator.resync(songBeats, notes);
+        playArp(notes);
     }
 }
 
@@ -147,10 +216,9 @@ void Engine::process(float* left, float* right, int count, const Event* events, 
 {
     bpm = transport.bpm > 0.0 ? transport.bpm : 120.0;
 
-    if (transport.playing)
-        songBeats = transport.beats;
-
+    follow(transport);
     const double beatsPerSample = bpm / (secondsPerMinute * sampleRate);
+    const double tolerance = beatsPerSample * 1.0e-3;
     std::fill(left, left + count, 0.0f);
     std::fill(right, right + count, 0.0f);
     int position = 0;
@@ -164,10 +232,19 @@ void Engine::process(float* left, float* right, int count, const Event* events, 
         if (untilControl == 0)
             updateControl();
 
+        ArpNotes notes;
+        arpeggiator.collect(songBeats, tolerance, notes);
+        playArp(notes);
+
         int segment = std::min(count - position, untilControl);
 
         if (nextEvent < eventCount)
             segment = std::min(segment, events[nextEvent].offset - position);
+
+        const double arpSamples = (arpeggiator.nextEventBeat() - songBeats) / beatsPerSample;
+
+        if (arpSamples < segment)
+            segment = std::max(1, static_cast<int>(std::ceil(arpSamples - 1.0e-3)));
 
         voices.render(*bank, left + position, right + position, segment);
         effects.process(left + position, right + position, segment);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Arp/Arpeggiator.h"
 #include "Core/Dsp/Smoother.h"
 #include "Core/Fx/FxChain.h"
 #include "Core/Library/Patch.h"
@@ -50,18 +51,23 @@ public:
 private:
     ControlContext context() noexcept;
     void handle(const Event& event) noexcept;
+    void playArp(const ArpNotes& notes) noexcept;
+    void follow(const Transport& transport) noexcept;
+    void panic() noexcept;
     void updateControl() noexcept;
 
     const WavetableBank* bank = nullptr;
     Patch patch;
     VoiceManager voices;
     FxChain effects;
+    Arpeggiator arpeggiator;
     ModOffsets effectOffsets{};
     Smoother volume;
     double sampleRate = 48000.0;
     double bpm = 120.0;
     double songBeats = 0.0;
     int untilControl = 0;
+    bool playing = false;
     int voiceMode = 0;
     float modWheel = 0.0f;
     float pressure = 0.0f;
