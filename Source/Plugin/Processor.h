@@ -53,6 +53,7 @@ public:
     juce::AudioProcessorValueTreeState& state() noexcept { return parameters; }
     const juce::String& presetId() const noexcept { return currentPresetId; }
     PresetLoader& presets() noexcept { return library; }
+    void setPresetId(const juce::String& id) { currentPresetId = id; }
     bool loadPreset(int position);
     bool postEvent(const Event& event) noexcept { return interfaceEvents.push(event); }
     bool readSnapshot(UiSnapshot& destination) noexcept { return bridge.read(destination); }
