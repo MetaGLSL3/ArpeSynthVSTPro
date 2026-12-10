@@ -17,6 +17,12 @@
 
 namespace
 {
+#ifdef __SANITIZE_ADDRESS__
+constexpr bool memoryGrowthIsMeaningful = false;
+#else
+constexpr bool memoryGrowthIsMeaningful = true;
+#endif
+
 std::size_t privateBytes()
 {
     PROCESS_MEMORY_COUNTERS_EX counters{};
@@ -48,7 +54,10 @@ TEST_CASE("Standalone wrapper starts and stops twenty times", "[standalone]")
     for (int turn = 0; turn < 20; ++turn)
         startAndStop(settings);
 
-    CHECK(privateBytes() < before + 64u * 1024u * 1024u);
+
+    if (memoryGrowthIsMeaningful)
+        CHECK(privateBytes() < before + 64u * 1024u * 1024u);
+
     CHECK(settings.existsAsFile());
     settings.deleteFile();
 }

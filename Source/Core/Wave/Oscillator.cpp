@@ -26,18 +26,14 @@ float toUnit(std::uint64_t phase) noexcept
     return static_cast<float>(phase >> (phaseBits - unitBits)) * unitScale;
 }
 
-float hermite(const float* data, int mask, float position) noexcept
+using Taps = std::array<float, 4>;
+
+float hermite(const Taps& taps, float t) noexcept
 {
-    const int index = static_cast<int>(position);
-    const float t = position - static_cast<float>(index);
-    const float previous = data[(index - 1) & mask];
-    const float current = data[index & mask];
-    const float following = data[(index + 1) & mask];
-    const float last = data[(index + 2) & mask];
-    const float first = 0.5f * (following - previous);
-    const float second = previous - 2.5f * current + 2.0f * following - 0.5f * last;
-    const float third = 0.5f * (last - previous) + 1.5f * (current - following);
-    return ((third * t + second) * t + first) * t + current;
+    const float first = 0.5f * (taps[2] - taps[0]);
+    const float second = taps[0] - 2.5f * taps[1] + 2.0f * taps[2] - 0.5f * taps[3];
+    const float third = 0.5f * (taps[3] - taps[0]) + 1.5f * (taps[1] - taps[2]);
+    return ((third * t + second) * t + first) * t + taps[1];
 }
 
 struct LevelBlend
@@ -69,26 +65,89 @@ FramePair selectFrames(const Wavetable& table, float wtPos) noexcept
     return {first, second, position - static_cast<float>(first)};
 }
 
-float readLevel(const Wavetable& table, int level, const FramePair& frames, float phase) noexcept
+class TableReader
 {
-    const int mask = levelLength(level) - 1;
-    const float position = phase * static_cast<float>(levelLength(level));
-    const float first = hermite(table.data(level, frames.first), mask, position);
-    const float second = hermite(table.data(level, frames.second), mask, position);
-    return first + (second - first) * frames.blend;
-}
+public:
+    TableReader() = default;
 
-float readTable(const Wavetable& table, const LevelBlend& levels, const FramePair& frames, float phase) noexcept
-{
-    const float low = readLevel(table, levels.level, frames, phase);
-    const int next = std::min(levels.level + 1, mipLevels - 1);
+    TableReader(const Wavetable& table, const LevelBlend& levels, const FramePair& frames) noexcept
+        : blend(frames.blend), weight(levels.weight)
+    {
+        const int next = std::min(levels.level + 1, mipLevels - 1);
+        layered = weight < 1.0f && next != levels.level;
+        low = layer(table, levels.level, frames);
 
-    if (levels.weight >= 1.0f || next == levels.level)
-        return low;
+        if (layered)
+            high = layer(table, next, frames);
 
-    const float high = readLevel(table, next, frames, phase);
-    return high + (low - high) * levels.weight;
-}
+        shared = layered && high.mask == low.mask;
+    }
+
+    float read(float phase) const noexcept
+    {
+        float t = 0.0f;
+        Taps taps = gather(low, phase, t);
+
+        if (!layered)
+            return hermite(taps, t);
+
+        float upperT = 0.0f;
+        const Taps upper = gather(high, phase, upperT);
+
+        if (shared)
+        {
+            for (std::size_t index = 0; index < taps.size(); ++index)
+                taps[index] = upper[index] + (taps[index] - upper[index]) * weight;
+
+            return hermite(taps, t);
+        }
+
+        const float fine = hermite(taps, t);
+        const float coarse = hermite(upper, upperT);
+        return coarse + (fine - coarse) * weight;
+    }
+
+private:
+    struct Layer
+    {
+        const float* first = nullptr;
+        const float* second = nullptr;
+        int mask = 0;
+        float length = 0.0f;
+    };
+
+    static Layer layer(const Wavetable& table, int level, const FramePair& frames) noexcept
+    {
+        const int length = levelLength(level);
+        return {table.data(level, frames.first), table.data(level, frames.second), length - 1,
+                static_cast<float>(length)};
+    }
+
+    Taps gather(const Layer& source, float phase, float& t) const noexcept
+    {
+        const float position = phase * source.length;
+        const int index = static_cast<int>(position);
+        t = position - static_cast<float>(index);
+        const std::array<int, 4> points{(index - 1) & source.mask, index & source.mask, (index + 1) & source.mask,
+                                        (index + 2) & source.mask};
+        Taps taps;
+
+        for (std::size_t point = 0; point < taps.size(); ++point)
+        {
+            const float first = source.first[points[point]];
+            taps[point] = first + (source.second[points[point]] - first) * blend;
+        }
+
+        return taps;
+    }
+
+    Layer low;
+    Layer high;
+    float blend = 0.0f;
+    float weight = 1.0f;
+    bool layered = false;
+    bool shared = false;
+};
 }
 
 void Oscillator::prepare(double rate) noexcept
@@ -140,8 +199,21 @@ void Oscillator::renderRaw(const Wavetable& table, const Wavetable* modulator, c
     const bool modulated = settings.warp == WarpMode::frequencyModulation && amount > 0.0f && modulator != nullptr;
     const std::uint64_t modulatorIncrement =
         toPhase(std::min(settings.modulatorFrequency / rate, highestIncrement));
-    const auto modulatorLevels = selectLevel(settings.modulatorFrequency, rate);
     const std::uint64_t modulatorStart = modulatorPhase;
+    std::array<float, oversampledBlock> modulation{};
+
+    if (modulated)
+    {
+        const TableReader reader(*modulator, selectLevel(settings.modulatorFrequency, rate),
+                                 selectFrames(*modulator, 0.0f));
+        std::uint64_t shapePhase = modulatorStart;
+
+        for (std::size_t index = 0; index < static_cast<std::size_t>(count); ++index)
+        {
+            modulation[index] = reader.read(toUnit(shapePhase));
+            shapePhase += modulatorIncrement;
+        }
+    }
 
     for (int unison = 0; unison < layout.count; ++unison)
     {
@@ -153,21 +225,18 @@ void Oscillator::renderRaw(const Wavetable& table, const Wavetable* modulator, c
         const float leftGain = pan.left * voice.gain * settings.level;
         const float rightGain = pan.right * voice.gain * settings.level;
         std::uint64_t phase = phases[static_cast<std::size_t>(unison)];
-        std::uint64_t shapePhase = modulatorStart;
+        const bool moving = positionStep != 0.0f;
+        TableReader reader(table, levels, selectFrames(table, settings.wtPos));
 
         for (int index = 0; index < count; ++index)
         {
-            const auto frames = selectFrames(table, settings.wtPos + positionStep * static_cast<float>(index));
-            float modulation = 0.0f;
+            if (moving)
+                reader = TableReader(table, levels,
+                                     selectFrames(table, settings.wtPos + positionStep * static_cast<float>(index)));
 
-            if (modulated)
-            {
-                modulation = readTable(*modulator, modulatorLevels, selectFrames(*modulator, 0.0f), toUnit(shapePhase));
-                shapePhase += modulatorIncrement;
-            }
-
-            const float warped = warpPhase(settings.warp, toUnit(phase), amount, modulation);
-            const float sample = readTable(table, levels, frames, warped);
+            const float warped = warpPhase(settings.warp, toUnit(phase), amount,
+                                           modulation[static_cast<std::size_t>(index)]);
+            const float sample = reader.read(warped);
             left[index] += sample * leftGain;
             right[index] += sample * rightGain;
             phase += increment;

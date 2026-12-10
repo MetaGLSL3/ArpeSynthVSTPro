@@ -67,7 +67,12 @@ bool BrowserModel::step(int direction)
 
 bool BrowserModel::random()
 {
-    const int position = picker.pick(matches);
+    auto candidates = matches;
+
+    if (candidates.size() > 1)
+        candidates.erase(std::remove(candidates.begin(), candidates.end(), current()), candidates.end());
+
+    const int position = picker.pick(candidates);
     return position >= 0 && load(position);
 }
 

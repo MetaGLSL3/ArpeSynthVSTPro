@@ -6,7 +6,7 @@ namespace ASM
 {
 namespace
 {
-constexpr int shutdownMilliseconds = 10000;
+constexpr int waitForever = -1;
 }
 
 PresetLoader::PresetLoader(juce::File root, const void* bank, std::size_t bankSize)
@@ -16,7 +16,7 @@ PresetLoader::PresetLoader(juce::File root, const void* bank, std::size_t bankSi
 
 PresetLoader::~PresetLoader()
 {
-    stopThread(shutdownMilliseconds);
+    stopThread(waitForever);
 }
 
 void PresetLoader::load()
@@ -48,11 +48,19 @@ void PresetLoader::add(Preset preset)
 void PresetLoader::run()
 {
     for (auto& preset : readFactoryBank(bankData, bankBytes))
+    {
+        if (threadShouldExit())
+            return;
+
         add(std::move(preset));
+    }
 
     for (auto& preset : library.loadPresets())
-        if (presets.find(preset.info.id) < 0)
+        if (!threadShouldExit() && presets.find(preset.info.id) < 0)
             add(std::move(preset));
+
+    if (threadShouldExit())
+        return;
 
     library.loadAnnotations();
     ready.store(true, std::memory_order_release);
