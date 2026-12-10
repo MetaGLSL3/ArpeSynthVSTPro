@@ -34,7 +34,8 @@ target_include_directories(ASMCore PUBLIC Source)
 add_executable(PresetLab Tools/PresetLab/Main.cpp)
 target_link_libraries(PresetLab PRIVATE ASMCore)
 
-juce_add_binary_data(ASMAssets NAMESPACE ASMAssets SOURCES Presets/Factory/factory_bank.json.gz)
+file(GLOB ART_SOURCES CONFIGURE_DEPENDS Assets/Png/*.png Assets/Svg/*.svg)
+juce_add_binary_data(ASMAssets NAMESPACE ASMAssets SOURCES Presets/Factory/factory_bank.json.gz LICENSE NOTICE ${ART_SOURCES})
 
 juce_add_plugin(ArpeSynthVSTPro
     PRODUCT_NAME "ArpeSynthVST Pro"
@@ -87,6 +88,7 @@ if(ASM_BUILD_TESTS)
     file(GLOB TEST_SOURCES CONFIGURE_DEPENDS Tests/*.cpp)
     add_executable(ASMTests ${TEST_SOURCES})
     set_source_files_properties(${TEST_SOURCES} PROPERTIES COMPILE_OPTIONS "${ASM_WARNINGS}")
+    target_compile_definitions(ASMTests PRIVATE ASM_SNAPSHOT_DIR="${CMAKE_SOURCE_DIR}/build/snapshots")
     target_link_libraries(ASMTests PRIVATE ArpeSynthVSTPro ASMCore ASMAssets Catch2::Catch2WithMain)
     target_include_directories(ASMTests PRIVATE Source $<TARGET_PROPERTY:ArpeSynthVSTPro,INCLUDE_DIRECTORIES>)
     target_compile_definitions(ASMTests PRIVATE $<TARGET_PROPERTY:ArpeSynthVSTPro,COMPILE_DEFINITIONS>)
