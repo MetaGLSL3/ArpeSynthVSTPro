@@ -1,5 +1,6 @@
 #include "Plugin/Processor.h"
 
+#include "BinaryData.h"
 #include "Core/Product.h"
 #include "Plugin/Parameters.h"
 #include "Ui/Editor.h"
@@ -50,7 +51,8 @@ bool translate(const juce::MidiMessage& message, Event& event) noexcept
 
 Processor::Processor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      parameters(*this, nullptr, "parameters", createParameterLayout())
+      parameters(*this, nullptr, "parameters", createParameterLayout()),
+      library(UserLibrary::defaultRoot(), ASMAssets::factory_bank_json_gz, ASMAssets::factory_bank_json_gzSize)
 {
     const auto& table = parameterTable();
 
@@ -82,6 +84,16 @@ void Processor::applyPatch(const Patch& patch, const juce::String& presetId)
 
     currentPresetId = presetId;
     sequence.fetch_add(1, std::memory_order_acq_rel);
+}
+
+bool Processor::loadPreset(int position)
+{
+    if (!library.isReady() || position < 0 || position >= library.index().size())
+        return false;
+
+    const auto& preset = library.preset(position);
+    applyPatch(preset.toPatch(), juce::String(preset.info.id));
+    return true;
 }
 
 void Processor::prepareToPlay(double rate, int)

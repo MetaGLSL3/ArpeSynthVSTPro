@@ -2,6 +2,7 @@
 
 #include "Core/Dsp/TripleBuffer.h"
 #include "Core/Engine.h"
+#include "Plugin/PresetLoader.h"
 #include "Plugin/State.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -48,6 +49,8 @@ public:
     Patch currentPatch() const noexcept;
     juce::AudioProcessorValueTreeState& state() noexcept { return parameters; }
     const juce::String& presetId() const noexcept { return currentPresetId; }
+    PresetLoader& presets() noexcept { return library; }
+    bool loadPreset(int position);
 
     using juce::AudioProcessor::processBlock;
     using juce::AudioProcessor::processBlockBypassed;
@@ -82,6 +85,7 @@ private:
     double sampleRate = 48000.0;
     juce::String currentPresetId;
     double editorScale = 1.0;
+    PresetLoader library;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Processor)
 };

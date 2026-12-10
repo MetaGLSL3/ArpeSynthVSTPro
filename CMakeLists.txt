@@ -31,6 +31,8 @@ file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS Source/Plugin/*.cpp Source/Ui/*.
 add_library(ASMCore STATIC ${CORE_SOURCES})
 target_include_directories(ASMCore PUBLIC Source)
 
+juce_add_binary_data(ASMAssets NAMESPACE ASMAssets SOURCES Presets/Factory/factory_bank.json.gz)
+
 juce_add_plugin(ArpeSynthVSTPro
     PRODUCT_NAME "ArpeSynthVST Pro"
     COMPANY_NAME "MetaGLSL"
@@ -62,6 +64,7 @@ target_compile_definitions(ArpeSynthVSTPro PUBLIC
 target_link_libraries(ArpeSynthVSTPro
     PRIVATE
         ASMCore
+        ASMAssets
         juce::juce_audio_utils
         juce::juce_opengl
     PUBLIC
