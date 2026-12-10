@@ -17,6 +17,7 @@ struct OscillatorSettings
 {
     float frequency = 440.0f;
     float wtPos = 0.0f;
+    float wtPosStep = 0.0f;
     WarpMode warp = WarpMode::off;
     float warpAmount = 0.0f;
     float modulatorFrequency = 440.0f;
@@ -45,7 +46,6 @@ private:
     std::array<std::uint64_t, maximumUnison> phases{};
     std::uint64_t modulatorPhase = 0;
     double sampleRate = 48000.0;
-    float lastPosition = -1.0f;
     Halfband leftFilter;
     Halfband rightFilter;
 };

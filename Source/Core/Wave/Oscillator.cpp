@@ -96,7 +96,6 @@ void Oscillator::prepare(double rate) noexcept
     sampleRate = rate;
     leftFilter.reset();
     rightFilter.reset();
-    lastPosition = -1.0f;
 }
 
 void Oscillator::start(float phase, float randomPhase, Random& random) noexcept
@@ -105,7 +104,6 @@ void Oscillator::start(float phase, float randomPhase, Random& random) noexcept
         value = toPhase(static_cast<double>(phase) + static_cast<double>(randomPhase * random.unipolar()));
 
     modulatorPhase = 0;
-    lastPosition = -1.0f;
     leftFilter.reset();
     rightFilter.reset();
 }
@@ -138,8 +136,7 @@ void Oscillator::renderRaw(const Wavetable& table, const Wavetable* modulator, c
 {
     const auto layout = makeUnison(settings.unison, settings.detune, settings.spread, settings.blend, settings.pan);
     const float amount = std::clamp(settings.warpAmount, 0.0f, 1.0f);
-    const float startPosition = lastPosition < 0.0f ? settings.wtPos : lastPosition;
-    const float positionStep = (settings.wtPos - startPosition) / static_cast<float>(count);
+    const float positionStep = settings.wtPosStep * static_cast<float>(sampleRate / rate);
     const bool modulated = settings.warp == WarpMode::frequencyModulation && amount > 0.0f && modulator != nullptr;
     const std::uint64_t modulatorIncrement =
         toPhase(std::min(settings.modulatorFrequency / rate, highestIncrement));
@@ -160,7 +157,7 @@ void Oscillator::renderRaw(const Wavetable& table, const Wavetable* modulator, c
 
         for (int index = 0; index < count; ++index)
         {
-            const auto frames = selectFrames(table, startPosition + positionStep * static_cast<float>(index + 1));
+            const auto frames = selectFrames(table, settings.wtPos + positionStep * static_cast<float>(index));
             float modulation = 0.0f;
 
             if (modulated)
@@ -180,6 +177,5 @@ void Oscillator::renderRaw(const Wavetable& table, const Wavetable* modulator, c
     }
 
     modulatorPhase = modulatorStart + modulatorIncrement * static_cast<std::uint64_t>(count);
-    lastPosition = settings.wtPos;
 }
 }

@@ -32,8 +32,10 @@ std::vector<float> renderLeft(int tableIndex, ASM::OscillatorSettings settings, 
         const int count = std::min(ASM::maximumRenderBlock, samples - start);
 
         if (sweepTo >= 0.0f)
-            settings.wtPos = sweepFrom + (sweepTo - sweepFrom) * static_cast<float>(start + count)
-                                             / static_cast<float>(samples);
+        {
+            settings.wtPosStep = (sweepTo - sweepFrom) / static_cast<float>(samples);
+            settings.wtPos = sweepFrom + settings.wtPosStep * static_cast<float>(start);
+        }
 
         oscillator.render(bank.table(tableIndex), &bank.table(modulatorIndex), settings, output.data() + start,
                           right.data() + start, count);
