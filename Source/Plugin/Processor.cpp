@@ -1,6 +1,7 @@
 #include "Plugin/Processor.h"
 
 #include "Core/Product.h"
+#include "Core/Wave/WavetableBank.h"
 #include "Ui/Editor.h"
 
 namespace ASM
@@ -20,6 +21,7 @@ Processor::Processor()
 
 void Processor::prepareToPlay(double, int)
 {
+    WavetableBank::shared();
 }
 
 void Processor::releaseResources()
