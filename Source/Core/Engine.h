@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Dsp/Smoother.h"
+#include "Core/Fx/FxChain.h"
 #include "Core/Library/Patch.h"
 #include "Core/Voice/VoiceManager.h"
 
@@ -54,6 +55,8 @@ private:
     const WavetableBank* bank = nullptr;
     Patch patch;
     VoiceManager voices;
+    FxChain effects;
+    ModOffsets effectOffsets{};
     Smoother volume;
     double sampleRate = 48000.0;
     double bpm = 120.0;

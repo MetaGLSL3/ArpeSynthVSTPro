@@ -33,6 +33,7 @@ void Engine::prepare(double rate)
     sampleRate = rate;
     patch = Patch::defaults();
     voices.prepare(rate);
+    effects.prepare(rate);
     volume.prepare(rate);
     reset();
 }
@@ -40,6 +41,8 @@ void Engine::prepare(double rate)
 void Engine::reset() noexcept
 {
     voices.reset();
+    effects.reset();
+    effectOffsets = {};
     songBeats = 0.0;
     untilControl = 0;
     modWheel = 0.0f;
@@ -118,7 +121,16 @@ void Engine::handle(const Event& event) noexcept
 
 void Engine::updateControl() noexcept
 {
-    voices.updateControl(context());
+    const auto current = context();
+    voices.updateControl(current);
+
+    const auto* leader = voices.newest();
+    effectOffsets = computeModulation(readSlots(patch), leader != nullptr ? leader->sources() : current.globals);
+    effects.set(patch, effectOffsets, bpm);
+
+    if (volumeNeedsReset)
+        effects.reset();
+
     const auto gain = static_cast<float>(decibelsToGain(patch.get(Index::master + Field::masterVolume)));
 
     if (volumeNeedsReset)
@@ -158,6 +170,7 @@ void Engine::process(float* left, float* right, int count, const Event* events, 
             segment = std::min(segment, events[nextEvent].offset - position);
 
         voices.render(*bank, left + position, right + position, segment);
+        effects.process(left + position, right + position, segment);
 
         for (int index = position; index < position + segment; ++index)
         {
