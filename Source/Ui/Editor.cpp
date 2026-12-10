@@ -38,6 +38,9 @@ Editor::Editor(Processor& owner)
     auto browsing = std::make_unique<BrowserPage>(processor, model);
     presetPage = browsing.get();
     addPage("Browser", std::move(browsing));
+    auto viewing = std::make_unique<ViewPage>(processor);
+    visualPage = viewing.get();
+    addPage("View", std::move(viewing));
 
     content.addChildComponent(about);
     content.addChildComponent(saving);
@@ -138,13 +141,11 @@ void Editor::refresh()
     }
 
     if (processor.readSnapshot(snapshot))
-    {
         header.refresh(snapshot);
 
-        for (auto* page : pages)
-            if (page->isVisible())
-                page->refresh(snapshot);
-    }
+    for (auto* page : pages)
+        if (page->isVisible())
+            page->refresh(snapshot);
 }
 
 void Editor::timerCallback()

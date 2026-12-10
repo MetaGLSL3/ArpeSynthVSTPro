@@ -34,7 +34,7 @@ target_include_directories(ASMCore PUBLIC Source)
 add_executable(PresetLab Tools/PresetLab/Main.cpp)
 target_link_libraries(PresetLab PRIVATE ASMCore)
 
-file(GLOB ART_SOURCES CONFIGURE_DEPENDS Assets/Png/*.png Assets/Svg/*.svg)
+file(GLOB ART_SOURCES CONFIGURE_DEPENDS Assets/Png/*.png Assets/Svg/*.svg Assets/Shaders/*.vert Assets/Shaders/*.frag)
 juce_add_binary_data(ASMAssets NAMESPACE ASMAssets SOURCES Presets/Factory/factory_bank.json.gz LICENSE NOTICE ${ART_SOURCES})
 
 juce_add_plugin(ArpeSynthVSTPro

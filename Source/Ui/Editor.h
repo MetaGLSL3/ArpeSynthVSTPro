@@ -7,6 +7,7 @@
 #include "Ui/Overlays.h"
 #include "Ui/Pages.h"
 #include "Ui/Theme.h"
+#include "Ui/ViewPage.h"
 
 #include <memory>
 
@@ -35,6 +36,7 @@ public:
     SaveDialog& saveDialog() noexcept { return saving; }
     AboutPanel& aboutPanel() noexcept { return about; }
     BrowserPage& browserPage() noexcept { return *presetPage; }
+    ViewPage& viewPage() noexcept { return *visualPage; }
 
 private:
     void timerCallback() override;
@@ -50,6 +52,7 @@ private:
     juce::OwnedArray<juce::TextButton> tabs;
     juce::OwnedArray<Page> pages;
     BrowserPage* presetPage = nullptr;
+    ViewPage* visualPage = nullptr;
     AboutPanel about;
     SaveDialog saving;
     juce::TooltipWindow tooltips;
