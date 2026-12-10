@@ -149,7 +149,7 @@ TEST_CASE("About panel carries the owner, version and licences", "[editor]")
     Session session;
     const auto text = session.editor->aboutPanel().text();
 
-    for (const auto* expected : {"Patrick JAILLET", "1.0.0", "JUCE", "Source-Available License"})
+    for (const auto* expected : {"Patrick JAILLET", "1.0.1", "JUCE", "Source-Available License"})
     {
         INFO(expected);
         CHECK(text.contains(expected));
@@ -297,4 +297,24 @@ TEST_CASE("Preview phrases always release their notes", "[browser]")
         session.processor.processBlock(audio, midi);
 
     CHECK(voices() == 0);
+}
+
+TEST_CASE("Browser lists accept rows beyond their content", "[browser]")
+{
+    Session session;
+    auto& page = session.editor->browserPage();
+    session.editor->showPage(4);
+    const juce::Image image(juce::Image::ARGB, 400, 40, true);
+    juce::Graphics graphics(image);
+
+    for (auto* list : {&page.categories, &page.results})
+    {
+        auto* model = list->getListBoxModel();
+
+        for (const int row : {-1, model->getNumRows(), model->getNumRows() + 40})
+        {
+            CHECK(model->getNameForRow(row).isEmpty());
+            model->paintListBoxItem(row, graphics, image.getWidth(), image.getHeight(), false);
+        }
+    }
 }

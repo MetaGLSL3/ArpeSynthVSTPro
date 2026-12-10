@@ -2,7 +2,7 @@
 
 **A free wavetable synthesizer with a built-in arpeggiator and 5,000 presets, as a VST3 instrument and a Standalone application for Windows.**
 
-[![Download](https://img.shields.io/badge/Download-1.0.0-ffb347)](https://github.com/MetaGLSL3/ArpeSynthVSTPro/releases/latest)
+[![Download](https://img.shields.io/badge/Download-1.0.1-ffb347)](https://github.com/MetaGLSL3/ArpeSynthVSTPro/releases/latest)
 ![Format](https://img.shields.io/badge/Format-VST3%20%7C%20Standalone-5bc8ff)
 ![Price](https://img.shields.io/badge/Price-Free-b8f26b)
 
@@ -44,7 +44,7 @@ Both wavetables with their live position and the output scope.
 
 ## Download and install
 
-1. Download `ArpeSynthVSTPro-1.0.0-Setup.exe` from the [latest release](https://github.com/MetaGLSL3/ArpeSynthVSTPro/releases/latest).
+1. Download `ArpeSynthVSTPro-1.0.1-Setup.exe` from the [latest release](https://github.com/MetaGLSL3/ArpeSynthVSTPro/releases/latest).
 2. Run it, accept the license and click **Install**. **Options** lets you choose the components and the folder.
 3. Open your DAW, or start **ArpeSynthVST Pro** from the Start menu.
 
@@ -59,7 +59,7 @@ Both wavetables with their live position and the output scope.
 **Check the download.** Compare the SHA-256 published with the release:
 
 ```powershell
-Get-FileHash .\ArpeSynthVSTPro-1.0.0-Setup.exe -Algorithm SHA256
+Get-FileHash .\ArpeSynthVSTPro-1.0.1-Setup.exe -Algorithm SHA256
 ```
 
 ## System requirements
@@ -120,7 +120,7 @@ Installer:
 ```powershell
 python Scripts/generate_installer_assets.py
 wix build -wx -arch x64 Installer/Package.wxs -o build/installer/Package.msi
-wix build -wx -arch x64 -ext WixToolset.BootstrapperApplications.wixext Installer/Bundle.wxs -o dist/ArpeSynthVSTPro-1.0.0-Setup.exe
+wix build -wx -arch x64 -ext WixToolset.BootstrapperApplications.wixext Installer/Bundle.wxs -o dist/ArpeSynthVSTPro-1.0.1-Setup.exe
 wix msi validate build/installer/Package.msi
 ```
 

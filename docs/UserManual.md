@@ -1,6 +1,6 @@
 # ArpeSynthVST Pro User Manual
 
-ArpeSynthVST Pro 1.0.0 is a wavetable synthesizer with an arpeggiator, 5,000 factory presets and a VST3 and Standalone version.
+ArpeSynthVST Pro 1.0.1 is a wavetable synthesizer with an arpeggiator, 5,000 factory presets and a VST3 and Standalone version.
 
 ![Main window](images/main_window.png)
 

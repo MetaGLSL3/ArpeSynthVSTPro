@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="ArpeSynthVST Pro" Manufacturer="Patrick JAILLET - MetaGLSL" Version="1.0.0"
+  <Package Name="ArpeSynthVST Pro" Manufacturer="Patrick JAILLET - MetaGLSL" Version="1.0.1"
            UpgradeCode="a08c7e51-4984-4cfd-b662-39dd45a261c7" Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version of ArpeSynthVST Pro is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />

@@ -54,12 +54,18 @@ int BrowserPage::CategoryModel::getNumRows()
 
 juce::String BrowserPage::CategoryModel::getNameForRow(int row)
 {
+    if (row < 0 || row >= getNumRows())
+        return {};
+
     return row == 0 ? allCategories : view(presetCategories[static_cast<std::size_t>(row - 1)]);
 }
 
 void BrowserPage::CategoryModel::paintListBoxItem(int row, juce::Graphics& graphics, int width, int height,
                                                   bool selected)
 {
+    if (row < 0 || row >= getNumRows())
+        return;
+
     paintRow(graphics, selected);
 
     if (!selected && row > 0)

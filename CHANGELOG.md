@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed a crash when opening the Browser page
+
 ## 1.0.0
 
 First release.

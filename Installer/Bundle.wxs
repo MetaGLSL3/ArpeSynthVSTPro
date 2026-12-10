@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
-  <Bundle Name="ArpeSynthVST Pro" Manufacturer="Patrick JAILLET - MetaGLSL" Version="1.0.0"
+  <Bundle Name="ArpeSynthVST Pro" Manufacturer="Patrick JAILLET - MetaGLSL" Version="1.0.1"
           Copyright="Copyright (c) 2026 Patrick JAILLET - MetaGLSL" IconSourceFile="Assets\Icon\installer_icon.ico" UpgradeCode="5747f080-81ea-4591-a7d8-2618be68ef5f">
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication Theme="rtfLicense" ThemeFile="Installer\Theme.xml"
