@@ -77,6 +77,25 @@ void Engine::setPatch(const Patch& newPatch) noexcept
     }
 }
 
+EngineStatus Engine::status() const noexcept
+{
+    EngineStatus result;
+    result.voices = voices.activeCount();
+    result.arpStep = arpeggiator.currentStep();
+    const auto* leader = voices.newest();
+
+    for (int which = 0; which < oscillatorCount; ++which)
+        result.wavetablePosition[static_cast<std::size_t>(which)] =
+            leader != nullptr ? leader->wavetablePosition(which)
+                              : patch.get(Index::oscillator(which, Field::oscWtPos));
+
+    if (leader != nullptr)
+        for (std::size_t which = 0; which < result.lfo.size(); ++which)
+            result.lfo[which] = leader->sources()[static_cast<std::size_t>(ModSource::lfo1) + which];
+
+    return result;
+}
+
 ControlContext Engine::context() noexcept
 {
     ControlContext result;

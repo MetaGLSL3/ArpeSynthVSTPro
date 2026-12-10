@@ -196,6 +196,7 @@ void Arpeggiator::playStep(ArpNotes& output) noexcept
 {
     const std::int64_t step = nextStep++;
     const ArpStep& current = pattern(step);
+    shownStep = static_cast<int>(step % settings.length);
     const double start = stepStart(step);
     const double length = stepStart(step + 1) - start;
     const double gateEnd = pattern(step + 1).tie ? never : start + settings.gate * length;

@@ -35,6 +35,14 @@ struct Transport
     double beats = 0.0;
 };
 
+struct EngineStatus
+{
+    std::array<float, oscillatorCount> wavetablePosition{};
+    std::array<float, lfoCount> lfo{};
+    int voices = 0;
+    int arpStep = -1;
+};
+
 inline constexpr int modWheelController = 1;
 inline constexpr int sustainController = 64;
 
@@ -48,6 +56,7 @@ public:
                  const Transport& transport) noexcept;
 
     int activeVoices() const noexcept { return voices.activeCount(); }
+    EngineStatus status() const noexcept;
 
 private:
     ControlContext context() noexcept;

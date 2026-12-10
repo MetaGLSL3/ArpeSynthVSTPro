@@ -76,6 +76,7 @@ public:
     double nextEventBeat() const noexcept;
 
     bool isOn() const noexcept { return settings.on; }
+    int currentStep() const noexcept { return settings.on && keyCount > 0 ? shownStep : -1; }
 
 private:
     struct Key
@@ -96,6 +97,7 @@ private:
     ArpSettings settings{};
     std::array<Key, arpHeldLimit> keys{};
     int keyCount = 0;
+    int shownStep = -1;
     std::array<int, arpChordLimit> sounding{};
     int soundingCount = 0;
     std::int64_t nextStep = 0;

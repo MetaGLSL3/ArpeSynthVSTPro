@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Core/Dsp/SpscQueue.h"
 #include "Core/Dsp/TripleBuffer.h"
 #include "Core/Engine.h"
 #include "Plugin/PresetLoader.h"
+#include "Plugin/SnapshotBridge.h"
 #include "Plugin/State.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -18,8 +20,9 @@ class Processor final : public juce::AudioProcessor
 public:
     static constexpr int eventCapacity = 2048;
     static constexpr double swapFadeSeconds = 0.005;
+    static constexpr int interfaceCapacity = 256;
 
-    Processor();
+    explicit Processor(juce::File libraryRoot = UserLibrary::defaultRoot());
 
     void prepareToPlay(double sampleRate, int maximumBlockSize) override;
     void releaseResources() override;
@@ -51,6 +54,10 @@ public:
     const juce::String& presetId() const noexcept { return currentPresetId; }
     PresetLoader& presets() noexcept { return library; }
     bool loadPreset(int position);
+    bool postEvent(const Event& event) noexcept { return interfaceEvents.push(event); }
+    bool readSnapshot(UiSnapshot& destination) noexcept { return bridge.read(destination); }
+    double scale() const noexcept { return editorScale; }
+    void setScale(double value) noexcept { editorScale = value; }
 
     using juce::AudioProcessor::processBlock;
     using juce::AudioProcessor::processBlockBypassed;
@@ -86,6 +93,8 @@ private:
     juce::String currentPresetId;
     double editorScale = 1.0;
     PresetLoader library;
+    SpscQueue<Event, interfaceCapacity> interfaceEvents;
+    SnapshotBridge bridge;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Processor)
 };

@@ -52,6 +52,12 @@ public:
     float loudness() const noexcept { return envelopes[0].value(); }
     const ModSources& sources() const noexcept { return lastSources; }
 
+    float wavetablePosition(int which) const noexcept
+    {
+        const auto& settings = oscillatorSettings[static_cast<std::size_t>(which)];
+        return settings.wtPos + settings.wtPosStep * static_cast<float>(sinceControl);
+    }
+
 private:
     void updatePitch(float glideSeconds, int elapsed) noexcept;
     ModSources gatherSources(const ControlContext& context) const noexcept;

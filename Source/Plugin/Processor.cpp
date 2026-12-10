@@ -49,10 +49,10 @@ bool translate(const juce::MidiMessage& message, Event& event) noexcept
 }
 }
 
-Processor::Processor()
+Processor::Processor(juce::File libraryRoot)
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       parameters(*this, nullptr, "parameters", createParameterLayout()),
-      library(UserLibrary::defaultRoot(), ASMAssets::factory_bank_json_gz, ASMAssets::factory_bank_json_gzSize)
+      library(std::move(libraryRoot), ASMAssets::factory_bank_json_gz, ASMAssets::factory_bank_json_gzSize)
 {
     const auto& table = parameterTable();
 
@@ -105,6 +105,7 @@ void Processor::prepareToPlay(double rate, int)
     playing = currentPatch();
     engine.prepare(rate);
     engine.setPatch(playing);
+    bridge.prepare(rate);
 }
 
 void Processor::releaseResources()
@@ -125,6 +126,9 @@ bool Processor::isBusesLayoutSupported(const BusesLayout& layouts) const
 int Processor::collectEvents(const juce::MidiBuffer& midi, int sampleCount) noexcept
 {
     int count = 0;
+
+    while (count < eventCapacity && interfaceEvents.pop(events[static_cast<std::size_t>(count)]))
+        events[static_cast<std::size_t>(count++)].offset = 0;
 
     for (const auto metadata : midi)
     {
@@ -281,6 +285,7 @@ void Processor::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& 
     refreshPatch();
     const int eventCount = collectEvents(midi, count);
     render(audio.getWritePointer(0), audio.getWritePointer(1), count, eventCount, readTransport());
+    bridge.push(audio.getReadPointer(0), audio.getReadPointer(1), count, engine.status());
     midi.clear();
 }
 
@@ -291,6 +296,10 @@ void Processor::processBlockBypassed(juce::AudioBuffer<float>& audio, juce::Midi
         engine.reset();
         engine.setPatch(playing);
         bypassed = true;
+    }
+
+    for (Event ignored; interfaceEvents.pop(ignored);)
+    {
     }
 
     audio.clear();
