@@ -1,0 +1,20 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+namespace ASM
+{
+class Editor final : public juce::AudioProcessorEditor
+{
+public:
+    static constexpr int referenceWidth = 1280;
+    static constexpr int referenceHeight = 800;
+
+    explicit Editor(juce::AudioProcessor& owner);
+
+    void paint(juce::Graphics& graphics) override;
+
+private:
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Editor)
+};
+}

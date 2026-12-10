@@ -1,0 +1,45 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Visual Studio 18 2026",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/build/${presetName}"
+        },
+        { "name": "debug", "inherits": "base" },
+        { "name": "release", "inherits": "base" },
+        {
+            "name": "asan",
+            "inherits": "base",
+            "cacheVariables": { "ASM_SANITIZE_ADDRESS": "ON" }
+        }
+    ],
+    "buildPresets": [
+        { "name": "debug", "configurePreset": "debug", "configuration": "Debug" },
+        { "name": "release", "configurePreset": "release", "configuration": "Release" },
+        { "name": "asan", "configurePreset": "asan", "configuration": "Debug" }
+    ],
+    "testPresets": [
+        {
+            "name": "debug",
+            "configurePreset": "debug",
+            "configuration": "Debug",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "release",
+            "configurePreset": "release",
+            "configuration": "Release",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "asan",
+            "configurePreset": "asan",
+            "configuration": "Debug",
+            "output": { "outputOnFailure": true },
+            "filter": { "exclude": { "label": "realtime|benchmark|soak" } }
+        }
+    ]
+}
