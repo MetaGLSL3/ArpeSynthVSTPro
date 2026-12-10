@@ -1,0 +1,9 @@
+build/
+out/
+dist/
+*.user
+.vs/
+CMakeUserPresets.json
+__pycache__/
+Installer/Art/
+Installer/Generated/
