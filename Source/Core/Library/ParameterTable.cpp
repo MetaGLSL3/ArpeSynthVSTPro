@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 namespace ASM
 {
@@ -275,9 +276,19 @@ const std::vector<ParameterSpec>& parameterTable()
 
 int findParameter(std::string_view id)
 {
-    const auto& table = parameterTable();
-    const auto found = std::find_if(table.begin(), table.end(), [id](const auto& spec) { return spec.id == id; });
-    return found == table.end() ? -1 : static_cast<int>(found - table.begin());
+    static const auto identifiers = []
+    {
+        std::map<std::string_view, int> result;
+        const auto& table = parameterTable();
+
+        for (int index = 0; index < static_cast<int>(table.size()); ++index)
+            result.emplace(table[static_cast<std::size_t>(index)].id, index);
+
+        return result;
+    }();
+
+    const auto found = identifiers.find(id);
+    return found == identifiers.end() ? -1 : found->second;
 }
 
 float constrainValue(const ParameterSpec& spec, float value) noexcept

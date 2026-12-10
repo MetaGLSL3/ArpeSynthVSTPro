@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Arp/Arpeggiator.h"
+#include "Core/Dsp/DcBlocker.h"
 #include "Core/Dsp/Smoother.h"
 #include "Core/Fx/FxChain.h"
 #include "Core/Library/Patch.h"
@@ -63,6 +64,8 @@ private:
     Arpeggiator arpeggiator;
     ModOffsets effectOffsets{};
     Smoother volume;
+    DcBlocker leftBlocker;
+    DcBlocker rightBlocker;
     double sampleRate = 48000.0;
     double bpm = 120.0;
     double songBeats = 0.0;

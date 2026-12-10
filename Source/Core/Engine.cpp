@@ -35,6 +35,8 @@ void Engine::prepare(double rate)
     voices.prepare(rate);
     effects.prepare(rate);
     volume.prepare(rate);
+    leftBlocker.prepare(rate);
+    rightBlocker.prepare(rate);
     reset();
 }
 
@@ -42,6 +44,8 @@ void Engine::reset() noexcept
 {
     voices.reset();
     effects.reset();
+    leftBlocker.reset();
+    rightBlocker.reset();
     effectOffsets = {};
     arpeggiator = {};
     playing = false;
@@ -144,6 +148,8 @@ void Engine::handle(const Event& event) noexcept
             panic();
             voices.reset();
             effects.reset();
+            leftBlocker.reset();
+            rightBlocker.reset();
             break;
     }
 }
@@ -252,8 +258,8 @@ void Engine::process(float* left, float* right, int count, const Event* events, 
         for (int index = position; index < position + segment; ++index)
         {
             const float gain = volume.next();
-            left[index] = safetyClip(left[index] * gain);
-            right[index] = safetyClip(right[index] * gain);
+            left[index] = safetyClip(leftBlocker.process(left[index]) * gain);
+            right[index] = safetyClip(rightBlocker.process(right[index]) * gain);
         }
 
         position += segment;

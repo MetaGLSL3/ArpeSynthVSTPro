@@ -31,6 +31,9 @@ file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS Source/Plugin/*.cpp Source/Ui/*.
 add_library(ASMCore STATIC ${CORE_SOURCES})
 target_include_directories(ASMCore PUBLIC Source)
 
+add_executable(PresetLab Tools/PresetLab/Main.cpp)
+target_link_libraries(PresetLab PRIVATE ASMCore)
+
 juce_add_binary_data(ASMAssets NAMESPACE ASMAssets SOURCES Presets/Factory/factory_bank.json.gz)
 
 juce_add_plugin(ArpeSynthVSTPro
@@ -73,6 +76,7 @@ target_link_libraries(ArpeSynthVSTPro
 
 set(ASM_WARNINGS /W4 /WX)
 target_compile_options(ASMCore PRIVATE ${ASM_WARNINGS})
+target_compile_options(PresetLab PRIVATE ${ASM_WARNINGS})
 set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS "${ASM_WARNINGS}")
 
 option(ASM_BUILD_TESTS "Build tests" ON)
@@ -83,7 +87,7 @@ if(ASM_BUILD_TESTS)
     file(GLOB TEST_SOURCES CONFIGURE_DEPENDS Tests/*.cpp)
     add_executable(ASMTests ${TEST_SOURCES})
     set_source_files_properties(${TEST_SOURCES} PROPERTIES COMPILE_OPTIONS "${ASM_WARNINGS}")
-    target_link_libraries(ASMTests PRIVATE ArpeSynthVSTPro ASMCore Catch2::Catch2WithMain)
+    target_link_libraries(ASMTests PRIVATE ArpeSynthVSTPro ASMCore ASMAssets Catch2::Catch2WithMain)
     target_include_directories(ASMTests PRIVATE Source $<TARGET_PROPERTY:ArpeSynthVSTPro,INCLUDE_DIRECTORIES>)
     target_compile_definitions(ASMTests PRIVATE $<TARGET_PROPERTY:ArpeSynthVSTPro,COMPILE_DEFINITIONS>)
     if(ASM_SANITIZE_ADDRESS)
