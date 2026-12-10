@@ -35,6 +35,9 @@ Editor::Editor(Processor& owner)
     addPage("Mod", std::make_unique<ModPage>(processor));
     addPage("FX", std::make_unique<FxPage>(processor));
     addPage("Arp", std::make_unique<ArpPage>(processor));
+    auto browsing = std::make_unique<BrowserPage>(processor, model);
+    presetPage = browsing.get();
+    addPage("Browser", std::move(browsing));
 
     content.addChildComponent(about);
     content.addChildComponent(saving);
@@ -47,8 +50,14 @@ Editor::Editor(Processor& owner)
         saving.prepare();
         saving.open();
     };
-    header.onPresetChange = [this] { presetChanged(); };
-    saving.onSaved = [this] { presetChanged(); };
+    header.onPresetChange = [this]
+    {
+        presetChanged();
+        presetPage->update();
+    };
+    saving.onSaved = header.onPresetChange;
+    presetPage->onPresetChange = [this] { presetChanged(); };
+    presetPage->onSave = header.onSave;
 
     showPage(0);
     setResizable(true, true);
@@ -125,6 +134,7 @@ void Editor::refresh()
             model.refresh();
 
         presetChanged();
+        presetPage->update();
     }
 
     if (processor.readSnapshot(snapshot))

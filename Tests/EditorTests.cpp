@@ -1,4 +1,5 @@
 #include "Core/Library/ParameterTable.h"
+#include "Plugin/Preview.h"
 #include "Ui/Editor.h"
 #include "UiSupport.h"
 
@@ -174,4 +175,126 @@ TEST_CASE("Editor pages and overlays are rendered for inspection", "[editor]")
     session.editor->saveDialog().prepare();
     session.editor->saveDialog().open();
     TestSupport::snapshot(*session.editor, "save");
+}
+
+TEST_CASE("Browser filters, loads and annotates presets", "[browser]")
+{
+    Session session;
+    auto& page = session.editor->browserPage();
+    auto& model = session.editor->browser();
+    session.editor->showPage(4);
+    CHECK(model.results().size() == 5000);
+
+    page.categories.selectRow(1);
+    CHECK(model.results().size() == 900);
+    page.subcategory.setText("Acid", juce::sendNotificationSync);
+    CHECK(model.results().size() == 150);
+    page.search.setText("acid", false);
+    page.search.onTextChange();
+    CHECK(model.results().size() == 150);
+
+    page.results.selectRow(3);
+    const int position = model.results()[3];
+    CHECK(session.processor.presetId().toStdString() == model.preset(position).info.id);
+
+    page.rating.setSelectedId(5, juce::sendNotificationSync);
+    CHECK(model.annotation(position).rating == 4);
+    model.setFavorite(position, true);
+    page.favoritesOnly.setToggleState(true, juce::sendNotificationSync);
+    CHECK(model.results().size() == 1);
+    page.favoritesOnly.setToggleState(false, juce::sendNotificationSync);
+
+    const auto before = session.processor.presetId();
+    page.smartRandom.onClick();
+    CHECK(session.processor.presetId() != before);
+    CHECK(model.preset(model.current()).info.subcategory == "Acid");
+
+    TestSupport::snapshot(*session.editor, "page_Browser");
+}
+
+TEST_CASE("Loading a preset from the list is quick", "[browser]")
+{
+    Session session;
+    auto& page = session.editor->browserPage();
+    session.editor->showPage(4);
+    double slowest = 0.0;
+
+    for (const int row : {10, 900, 2500, 4999, 1})
+    {
+        const auto start = juce::Time::getMillisecondCounterHiRes();
+        page.results.selectRow(row);
+        slowest = std::max(slowest, juce::Time::getMillisecondCounterHiRes() - start);
+    }
+
+    CHECK(slowest < 50.0);
+}
+
+TEST_CASE("Saving asks before replacing a preset", "[browser]")
+{
+    Session session;
+    auto& dialog = session.editor->saveDialog();
+    auto& model = session.editor->browser();
+    session.processor.state().getParameter("flt1.cutoff")->setValueNotifyingHost(0.4f);
+
+    dialog.prepare();
+    dialog.name.setText("My Sound", true);
+    dialog.category.setText("Lead", juce::dontSendNotification);
+    dialog.tags.setText("Mine, Warm", false);
+    dialog.submit();
+    CHECK(model.currentName() == "My Sound");
+    const auto identifier = session.processor.presetId();
+    CHECK(identifier.startsWith("user-"));
+
+    dialog.open();
+    dialog.name.setText("my sound", false);
+    dialog.submit();
+    CHECK(dialog.isVisible());
+    CHECK(dialog.confirm.getButtonText() == "Replace");
+    dialog.submit();
+    CHECK_FALSE(dialog.isVisible());
+    CHECK(session.processor.presetId() == identifier);
+    CHECK(session.root.getChildFile("Presets").getNumberOfChildFiles(juce::File::findFiles) == 1);
+}
+
+TEST_CASE("Preview phrases always release their notes", "[browser]")
+{
+    for (const auto category : ASM::presetCategories)
+    {
+        int balance = 0;
+        const auto steps = ASM::previewPhrase(category, "Kick");
+
+        for (const auto& step : steps)
+            balance += step.on ? 1 : -1;
+
+        CHECK_FALSE(steps.empty());
+        CHECK(balance == 0);
+    }
+
+    CHECK(ASM::previewPhrase("Bass", "Sub")[4].note == 31);
+
+    Session session;
+    session.processor.prepareToPlay(48000.0, 512);
+    juce::AudioBuffer<float> audio(2, 512);
+    juce::MidiBuffer midi;
+    ASM::UiSnapshot snapshot;
+    const auto voices = [&]
+    {
+        for (int block = 0; block < 4; ++block)
+            session.processor.processBlock(audio, midi);
+
+        session.processor.readSnapshot(snapshot);
+        return snapshot.status.voices;
+    };
+
+    auto& player = session.editor->browserPage().player;
+    player.play("Pad", "Warm");
+    player.advance(100);
+    CHECK(voices() == 3);
+    player.stop();
+    CHECK_FALSE(player.isPlaying());
+
+    for (int block = 0; block < 400; ++block)
+        session.processor.processBlock(audio, midi);
+
+    CHECK(voices() == 0);
 }

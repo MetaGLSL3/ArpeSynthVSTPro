@@ -2,6 +2,7 @@
 
 #include "Plugin/BrowserModel.h"
 #include "Ui/BottomBar.h"
+#include "Ui/BrowserPage.h"
 #include "Ui/Header.h"
 #include "Ui/Overlays.h"
 #include "Ui/Pages.h"
@@ -33,6 +34,7 @@ public:
     BrowserModel& browser() noexcept { return model; }
     SaveDialog& saveDialog() noexcept { return saving; }
     AboutPanel& aboutPanel() noexcept { return about; }
+    BrowserPage& browserPage() noexcept { return *presetPage; }
 
 private:
     void timerCallback() override;
@@ -47,6 +49,7 @@ private:
     BottomBar bottom;
     juce::OwnedArray<juce::TextButton> tabs;
     juce::OwnedArray<Page> pages;
+    BrowserPage* presetPage = nullptr;
     AboutPanel about;
     SaveDialog saving;
     juce::TooltipWindow tooltips;
