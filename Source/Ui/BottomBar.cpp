@@ -11,6 +11,7 @@ constexpr int margin = 8;
 constexpr int lowestKey = 24;
 constexpr int highestKey = 108;
 constexpr float keyWidth = 24.0f;
+constexpr int typingOctave = 4;
 }
 
 BottomBar::BottomBar(Processor& owner)
@@ -28,6 +29,7 @@ BottomBar::BottomBar(Processor& owner)
     keyboard.setAvailableRange(lowestKey, highestKey);
     keyboard.setKeyWidth(keyWidth);
     keyboard.setLowestVisibleKey(lowestKey);
+    keyboard.setKeyPressBaseOctave(typingOctave);
     keyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, Palette::amber);
     keyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, Palette::amber.withAlpha(0.4f));
     keyboard.setTitle("Keyboard");

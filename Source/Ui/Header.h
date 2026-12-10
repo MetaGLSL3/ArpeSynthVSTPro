@@ -30,6 +30,7 @@ public:
 
     std::function<void()> onAbout;
     std::function<void()> onSave;
+    std::function<void()> onPanic;
     std::function<void()> onPresetChange;
 
 private:
@@ -54,6 +55,8 @@ private:
     IconButton favorite{"Favorite", Icon::favorite};
     IconButton save{"Save preset", Icon::save};
     ParameterControl volume;
+    ParameterControl tempo;
+    juce::TextButton panic{"Panic"};
     Meter meter;
 };
 }

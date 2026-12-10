@@ -45,6 +45,7 @@ juce_add_plugin(ArpeSynthVSTPro
     PLUGIN_MANUFACTURER_CODE Mgls
     PLUGIN_CODE ASMP
     FORMATS VST3 Standalone
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Icon/app_icon.png"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE

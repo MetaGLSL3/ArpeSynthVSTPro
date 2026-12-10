@@ -16,6 +16,8 @@ public:
     ~BottomBar() override;
 
     void paint(juce::Graphics& graphics) override;
+    juce::MidiKeyboardComponent& keys() noexcept { return keyboard; }
+    void releaseAll() { state.allNotesOff(0); }
 
 private:
     void handleNoteOn(juce::MidiKeyboardState*, int channel, int note, float velocity) override;

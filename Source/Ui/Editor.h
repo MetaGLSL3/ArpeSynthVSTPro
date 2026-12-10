@@ -26,8 +26,13 @@ public:
 
     void paint(juce::Graphics& graphics) override;
     void resized() override;
+    bool keyPressed(const juce::KeyPress& key) override;
+    bool keyStateChanged(bool isKeyDown) override;
+    void focusOfChildComponentChanged(FocusChangeType cause) override;
+    void parentHierarchyChanged() override;
 
     void showPage(int index);
+    void panic();
     int pageCount() const noexcept { return pages.size(); }
     juce::String pageName(int index) const { return tabs[index]->getButtonText(); }
     void refresh();

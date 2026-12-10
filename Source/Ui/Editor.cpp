@@ -48,6 +48,8 @@ Editor::Editor(Processor& owner)
     saving.setBounds(content.getLocalBounds());
 
     header.onAbout = [this] { about.open(); };
+    header.onPanic = [this] { panic(); };
+    setWantsKeyboardFocus(true);
     header.onSave = [this]
     {
         saving.prepare();
@@ -103,6 +105,35 @@ void Editor::showPage(int index)
         pages[position]->setVisible(position == index);
         tabs[position]->setToggleState(position == index, juce::dontSendNotification);
     }
+}
+
+void Editor::panic()
+{
+    presetPage->player.stop();
+    bottom.releaseAll();
+    processor.postEvent({0, EventType::allSoundOff, 0, 0.0f});
+}
+
+bool Editor::keyPressed(const juce::KeyPress& key)
+{
+    return bottom.keys().keyPressed(key);
+}
+
+bool Editor::keyStateChanged(bool isKeyDown)
+{
+    return bottom.keys().keyStateChanged(isKeyDown);
+}
+
+void Editor::focusOfChildComponentChanged(FocusChangeType)
+{
+    if (!hasKeyboardFocus(true))
+        bottom.releaseAll();
+}
+
+void Editor::parentHierarchyChanged()
+{
+    if (processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone && isShowing())
+        grabKeyboardFocus();
 }
 
 void Editor::paint(juce::Graphics& graphics)

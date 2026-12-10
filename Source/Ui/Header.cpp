@@ -59,11 +59,16 @@ void Header::LogoButton::paintButton(juce::Graphics& graphics, bool, bool down)
 }
 
 Header::Header(Processor& processor, BrowserModel& browser)
-    : model(browser), volume(processor, "master.volume", "Volume")
+    : model(browser),
+      volume(processor, "master.volume", "Volume"),
+      tempo(processor, "arp.tempo", "Tempo")
 {
     for (juce::Component* child : std::initializer_list<juce::Component*>{&logo, &name, &previous, &next, &random,
-                                                                         &favorite, &save, &volume, &meter})
+                                                                         &favorite, &save, &volume, &meter, &panic})
         addAndMakeVisible(child);
+
+    addChildComponent(tempo);
+    tempo.setVisible(processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone);
 
     logo.setBounds(10, 8, 48, 48);
     name.setBounds(titleLeft + titleWidth, buttonTop, buttonLeft - titleLeft - titleWidth - 12, buttonSize);
@@ -80,8 +85,13 @@ Header::Header(Processor& processor, BrowserModel& browser)
         x += buttonStep;
     }
 
-    volume.setBounds(900, 4, 60, 56);
-    meter.setBounds(980, 24, 288, 16);
+    volume.setBounds(880, 4, 60, 56);
+    tempo.setBounds(950, 4, 60, 56);
+    panic.setBounds(1020, buttonTop, 70, buttonSize);
+    meter.setBounds(1102, 24, 166, 16);
+    panic.setTitle("Panic");
+    panic.setTooltip("Stop every sound");
+    panic.onClick = [this] { juce::NullCheckedInvocation::invoke(onPanic); };
 
     logo.onClick = [this] { juce::NullCheckedInvocation::invoke(onAbout); };
     save.onClick = [this] { juce::NullCheckedInvocation::invoke(onSave); };
