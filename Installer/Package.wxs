@@ -1,0 +1,41 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="ArpeSynthVST Pro" Manufacturer="Patrick JAILLET - MetaGLSL" Version="1.0.0"
+           UpgradeCode="a08c7e51-4984-4cfd-b662-39dd45a261c7" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of ArpeSynthVST Pro is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="AppIcon.exe" SourceFile="Assets\Icon\app_icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+
+    <Property Id="INSTALLVST3" Value="1" Secure="yes" />
+    <Property Id="INSTALLSTANDALONE" Value="1" Secure="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="VENDORFOLDER" Name="MetaGLSL">
+        <Directory Id="INSTALLFOLDER" Name="ArpeSynthVST Pro" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="VST3FOLDER" Name="VST3">
+        <Directory Id="VST3BUNDLE" Name="ArpeSynthVST Pro.vst3" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Common" AllowAbsent="no">
+      <File Directory="INSTALLFOLDER" Source="LICENSE" />
+      <File Directory="INSTALLFOLDER" Source="NOTICE" />
+    </Feature>
+    <Feature Id="Vst3" Title="VST3 plug-in">
+      <Level Value="0" Condition="INSTALLVST3 = &quot;0&quot;" />
+      <Files Directory="VST3BUNDLE" Include="..\build\release\ArpeSynthVSTPro_artefacts\Release\VST3\ArpeSynthVST Pro.vst3\**" />
+    </Feature>
+    <Feature Id="Standalone" Title="Standalone application">
+      <Level Value="0" Condition="INSTALLSTANDALONE = &quot;0&quot;" />
+      <Component Directory="INSTALLFOLDER">
+        <File Source="build\release\ArpeSynthVSTPro_artefacts\Release\Standalone\ArpeSynthVST Pro.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="ArpeSynthVST Pro" Advertise="yes" Icon="AppIcon.exe" />
+        </File>
+      </Component>
+    </Feature>
+  </Package>
+</Wix>

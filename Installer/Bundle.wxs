@@ -1,0 +1,29 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="ArpeSynthVST Pro" Manufacturer="Patrick JAILLET - MetaGLSL" Version="1.0.0"
+          Copyright="Copyright (c) 2026 Patrick JAILLET - MetaGLSL" IconSourceFile="Assets\Icon\installer_icon.ico" UpgradeCode="5747f080-81ea-4591-a7d8-2618be68ef5f">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="rtfLicense" ThemeFile="Installer\Theme.xml"
+                                              LicenseFile="Installer\Generated\License.rtf" />
+      <Payload SourceFile="Installer\Art\back.png" />
+      <Payload SourceFile="Installer\Art\emblem.png" />
+      <Payload SourceFile="Installer\Art\button.png" />
+      <Payload SourceFile="Installer\Art\button_hover.png" />
+      <Payload SourceFile="Installer\Art\button_pressed.png" />
+    </BootstrapperApplication>
+
+    <bal:Condition Condition="VersionNT64 AND (WindowsBuildNumber &gt;= 14393)"
+                   Message="ArpeSynthVST Pro requires 64-bit Windows 10 version 1607 or later." />
+
+    <Variable Name="InstallFolder" Type="formatted" Value="[ProgramFiles64Folder]MetaGLSL\ArpeSynthVST Pro" bal:Overridable="yes" />
+    <Variable Name="InstallVst3" Type="numeric" Value="1" bal:Overridable="yes" />
+    <Variable Name="InstallStandalone" Type="numeric" Value="1" bal:Overridable="yes" />
+
+    <Chain>
+      <MsiPackage SourceFile="build\installer\Package.msi">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
+        <MsiProperty Name="INSTALLVST3" Value="[InstallVst3]" />
+        <MsiProperty Name="INSTALLSTANDALONE" Value="[InstallStandalone]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>
